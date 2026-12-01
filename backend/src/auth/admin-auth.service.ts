@@ -1,7 +1,13 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, HttpException, HttpStatus, Injectable, OnModuleInit, Optional, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { randomBytes, randomInt, timingSafeEqual } from 'crypto'
+import { InjectRepository } from '@nestjs/typeorm'
+import { randomBytes, randomInt, scrypt, timingSafeEqual } from 'crypto'
 import * as nodemailer from 'nodemailer'
+import { Repository } from 'typeorm'
+import { promisify } from 'util'
+import { AdminAccount } from './admin-account.entity'
+
+const scryptAsync = promisify(scrypt)
 
 type AdminSession = { expiresAt: number }
 type PasswordChangeCode = { code: string, expiresAt: number }
@@ -12,20 +18,45 @@ const adminLoginCodeResendDelayMs = 60 * 1000
 const maxAdminLoginCodeAttempts = 5
 
 @Injectable()
-export class AdminAuthService {
+export class AdminAuthService implements OnModuleInit {
   private readonly sessions = new Map<string, AdminSession>()
   private readonly loginChallenges = new Map<string, AdminLoginChallenge>()
   private readonly loginCodeRequests = new Map<string, number>()
   private passwordChangeCode: PasswordChangeCode | null = null
   private activePassword: string | null = null
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    @Optional() @InjectRepository(AdminAccount)
+    private readonly adminRepository?: Repository<AdminAccount>,
+  ) {}
+
+  async onModuleInit() {
+    if (!this.adminRepository || await this.adminRepository.findOneBy({ id: 1 })) return
+
+    const username = this.config.get<string>('ADMIN_USERNAME')
+    const password = this.config.get<string>('ADMIN_PASSWORD')
+    const email = this.config.get<string>('ADMIN_EMAIL')
+    if (!username || !password || !email) return
+
+    await this.adminRepository.save(this.adminRepository.create({
+      id: 1,
+      username,
+      email,
+      passwordHash: await this.hashPassword(password),
+    }))
+  }
 
   async login(username: string, password: string) {
-    const adminUsername = this.config.get<string>('ADMIN_USERNAME')
-    const adminPassword = this.activePassword || this.config.get<string>('ADMIN_PASSWORD')
+    const adminAccount = this.adminRepository
+      ? await this.adminRepository.createQueryBuilder('admin').addSelect('admin.passwordHash').where('admin.id = :id', { id: 1 }).getOne()
+      : null
+    const adminUsername = this.adminRepository ? adminAccount?.username : this.config.get<string>('ADMIN_USERNAME')
+    const passwordIsValid = this.adminRepository
+      ? Boolean(adminAccount && await this.verifyPassword(password, adminAccount.passwordHash))
+      : this.matches(password, this.activePassword || this.config.get<string>('ADMIN_PASSWORD', ''))
 
-    if (!adminUsername || !adminPassword || !this.matches(username, adminUsername) || !this.matches(password, adminPassword)) {
+    if (!adminUsername || !passwordIsValid || !this.matches(username, adminUsername)) {
       throw new UnauthorizedException('Invalid admin credentials')
     }
 
@@ -41,7 +72,7 @@ export class AdminAuthService {
     if (isProduction) {
       const user = this.config.get<string>('SMTP_USER')
       const pass = this.config.get<string>('SMTP_PASS')
-      const recipient = this.config.get<string>('ADMIN_EMAIL')
+      const recipient = adminAccount?.email || this.config.get<string>('ADMIN_EMAIL')
       if (!user || !pass || !recipient) {
         throw new ServiceUnavailableException('Admin email delivery is not configured.')
       }
@@ -115,7 +146,8 @@ export class AdminAuthService {
     this.validateAuthorizationHeader(authorization)
     const user = this.config.get<string>('SMTP_USER')
     const pass = this.config.get<string>('SMTP_PASS')
-    const recipient = this.config.get<string>('ADMIN_EMAIL')
+    const adminAccount = this.adminRepository ? await this.adminRepository.findOneBy({ id: 1 }) : null
+    const recipient = adminAccount?.email || this.config.get<string>('ADMIN_EMAIL')
 
     if (!user || !pass || !recipient) {
       throw new ServiceUnavailableException('Admin email delivery is not configured.')
@@ -132,14 +164,21 @@ export class AdminAuthService {
     })
   }
 
-  confirmPasswordChange(authorization: string | undefined, code: string, newPassword: string) {
+  async confirmPasswordChange(authorization: string | undefined, code: string, newPassword: string) {
     this.validateAuthorizationHeader(authorization)
     if (!this.passwordChangeCode || this.passwordChangeCode.expiresAt <= Date.now() || !this.matches(code, this.passwordChangeCode.code)) {
       this.passwordChangeCode = null
       throw new BadRequestException('The verification code is invalid or has expired.')
     }
 
-    this.activePassword = newPassword
+    if (this.adminRepository) {
+      const adminAccount = await this.adminRepository.findOneBy({ id: 1 })
+      if (!adminAccount) throw new ServiceUnavailableException('Admin account is not configured.')
+      adminAccount.passwordHash = await this.hashPassword(newPassword)
+      await this.adminRepository.save(adminAccount)
+    } else {
+      this.activePassword = newPassword
+    }
     this.passwordChangeCode = null
     this.sessions.clear()
   }
@@ -152,5 +191,19 @@ export class AdminAuthService {
     const valueBuffer = Buffer.from(value)
     const expectedBuffer = Buffer.from(expected)
     return valueBuffer.length === expectedBuffer.length && timingSafeEqual(valueBuffer, expectedBuffer)
+  }
+
+  private async hashPassword(password: string) {
+    const salt = randomBytes(16).toString('hex')
+    const derivedKey = await scryptAsync(password, salt, 64) as Buffer
+    return `scrypt$${salt}$${derivedKey.toString('hex')}`
+  }
+
+  private async verifyPassword(password: string, passwordHash: string) {
+    const [algorithm, salt, storedHash] = passwordHash.split('$')
+    if (algorithm !== 'scrypt' || !salt || !storedHash) return false
+    const derivedKey = await scryptAsync(password, salt, 64) as Buffer
+    const expectedHash = Buffer.from(storedHash, 'hex')
+    return derivedKey.length === expectedHash.length && timingSafeEqual(derivedKey, expectedHash)
   }
 }

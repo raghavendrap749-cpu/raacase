@@ -54,3 +54,12 @@ ALTER TABLE contact_messages
 
 CREATE INDEX IF NOT EXISTS idx_contact_messages_customer_id ON contact_messages(customer_id);
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created_at ON contact_messages(created_at);
+
+CREATE TABLE IF NOT EXISTS admin_accounts (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  username VARCHAR(100) NOT NULL UNIQUE,
+  email VARCHAR(254) NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -1,38 +1,29 @@
+include:
+  - local: .gitlab/ci/frontend.yml
+  - local: .gitlab/ci/backend.yml
+
 stages:
-  - child_pipelines
+  - release
+  - install
+  - build
+  - docker
 
 workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "prod"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
     - when: never
 
-frontend_pipeline:
-  stage: child_pipelines
-  trigger:
-    include:
-      - local: .gitlab/ci/frontend.yml
-    strategy: depend
-  rules:
-    - changes:
-        - frontend/*
-        - frontend/**/*
-        - .gitlab-ci.yml
-        - .gitlab/ci/frontend.yml
-
-backend_pipeline:
-  stage: child_pipelines
-  trigger:
-    include:
-      - local: .gitlab/ci/backend.yml
-    strategy: depend
-  rules:
-    - changes:
-        - backend/*
-        - backend/**/*
-        - .gitlab-ci.yml
-        - .gitlab/ci/backend.yml
-
-# Set these in GitLab -> Settings -> CI/CD -> Variables:
-# AZURE_ACR_USERNAME
-# AZURE_ACR_PASSWORD
-# ACR_NAME
+create_release_tag:
+  stage: release
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache coreutils curl git jq
+  script:
+    - IMAGE_TAG="$(sh scripts/create-release-tag.sh)"
+    - printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG" > release.env
+  artifacts:
+    reports:
+      dotenv: release.env
+  resource_group: semantic-release
+  variables:
+    GIT_DEPTH: "0"

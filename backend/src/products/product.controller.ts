@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto'
-import { mkdirSync, renameSync, unlinkSync } from 'fs'
+import { mkdirSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import { BadRequestException, Body, Controller, Delete, Get, Headers, NotFoundException, Param, ParseIntPipe, Patch, Post, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common'
 import { FileFieldsInterceptor } from '@nestjs/platform-express'
 import { diskStorage } from 'multer'
+import sharp from 'sharp'
 import { ProductService } from './product.service'
 import { Product } from './product.entity'
 import { CreateProductDto } from './dto/create-product.dto'
@@ -13,7 +14,7 @@ import { AdminAuthService } from '../auth/admin-auth.service'
 import { AdminImageUploadGuard } from './admin-image-upload.guard'
 
 const uploadDirectory = process.env.UPLOAD_DIR || join(process.cwd(), 'uploads')
-const allowedImageTypes = new Set(['image/webp'])
+const allowedImageTypes = new Set(['image/avif', 'image/jpeg', 'image/png', 'image/webp'])
 
 const productImageUpload = FileFieldsInterceptor([
   { name: 'smallImages', maxCount: 8 },
@@ -33,7 +34,7 @@ const productImageUpload = FileFieldsInterceptor([
   limits: { files: 16, fileSize: 12 * 1024 * 1024 },
   fileFilter: (_request, file, callback) => {
     if (!allowedImageTypes.has(file.mimetype)) {
-      callback(new BadRequestException('Upload supported image files.'), false)
+      callback(new BadRequestException('Upload a JPEG, PNG, WebP, or AVIF image.'), false)
       return
     }
     callback(null, true)
@@ -55,7 +56,7 @@ export class ProductController {
   @UseGuards(AdminImageUploadGuard)
   @UseInterceptors(productImageUpload)
   @Post('upload')
-  uploadImages(@UploadedFiles() files: { smallImages?: Express.Multer.File[], largeImages?: Express.Multer.File[] } | undefined) {
+  async uploadImages(@UploadedFiles() files: { smallImages?: Express.Multer.File[], largeImages?: Express.Multer.File[] } | undefined) {
     const smallImages = files?.smallImages || []
     const largeImages = files?.largeImages || []
     if (!smallImages.length || smallImages.length !== largeImages.length) {
@@ -71,20 +72,30 @@ export class ProductController {
 
     const movedFiles: string[] = []
     const uploadedImages: string[] = []
+    const temporaryFiles = [...smallImages, ...largeImages].map((file) => file.path)
     try {
       for (const [index, smallImage] of smallImages.entries()) {
         const largeImage = largeImages[index]
         const imageId = randomUUID()
         const smallPath = join(uploadDirectory, `${imageId}-800.webp`)
         const largePath = join(uploadDirectory, `${imageId}-1600.webp`)
-        renameSync(smallImage.path, smallPath)
+        await sharp(smallImage.path, { limitInputPixels: 40_000_000 })
+          .rotate()
+          .resize(800, 800, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 86 })
+          .toFile(smallPath)
         movedFiles.push(smallPath)
-        renameSync(largeImage.path, largePath)
+        await sharp(largeImage.path, { limitInputPixels: 40_000_000 })
+          .rotate()
+          .resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 86 })
+          .toFile(largePath)
         movedFiles.push(largePath)
         uploadedImages.push(`/api/uploads/${imageId}.webp`)
       }
+      for (const filePath of temporaryFiles) unlinkSync(filePath)
     } catch {
-      for (const filePath of [...movedFiles, ...smallImages.map((file) => file.path), ...largeImages.map((file) => file.path)]) {
+      for (const filePath of [...movedFiles, ...temporaryFiles]) {
         try {
           unlinkSync(filePath)
         } catch {

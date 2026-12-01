@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-function HomePage({ setActivePage, addToCart }) {
+function HomePage({ setActivePage, addToCart, onProductSelect }) {
   const [products, setProducts] = useState([])
 
   useEffect(() => {
@@ -30,10 +30,7 @@ function HomePage({ setActivePage, addToCart }) {
     .slice(0, 4)
 
   const openProductInShop = (product) => {
-    const url = new URL(window.location.href)
-    url.searchParams.set('product', product.id)
-    window.history.pushState({}, '', url)
-    setActivePage('shop')
+    onProductSelect(product)
   }
 
   return (

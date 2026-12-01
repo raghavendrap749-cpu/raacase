@@ -24,8 +24,14 @@ function App() {
   const [cartOpen, setCartOpen] = useState(false)
   const [theme, setTheme] = useState('light')
   const [searchTerm, setSearchTerm] = useState('')
+  const [productToOpen, setProductToOpen] = useState(null)
   const [notifications, setNotifications] = useState([])
   const cartSaveQueue = useRef(Promise.resolve())
+
+  useEffect(() => {
+    const themeColor = document.querySelector('meta[name="theme-color"]')
+    if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#101b1a' : '#f7f6f2')
+  }, [theme])
 
   const navigateToPage = (nextPage) => {
     if (activePage === 'admin' && nextPage !== 'admin') {
@@ -155,6 +161,11 @@ function App() {
     setCart((currentCart) => updateCartItemQuantity(currentCart, productId, quantity, selectedModel))
   }
 
+  const openHomeProduct = (product) => {
+    setProductToOpen(String(product.id))
+    navigateToPage('shop')
+  }
+
   return (
     <div className={`store-app theme-${theme}`}>
       <SiteHeader
@@ -168,8 +179,16 @@ function App() {
         setSearchTerm={setSearchTerm}
       />
       <main className="app-main">
-        {activePage === 'home' && <HomePage setActivePage={navigateToPage} addToCart={addToCart} />}
-        {activePage === 'shop' && <ShopPage addToCart={addToCart} searchTerm={searchTerm} setSearchTerm={setSearchTerm} />}
+        {activePage === 'home' && <HomePage setActivePage={navigateToPage} addToCart={addToCart} onProductSelect={openHomeProduct} />}
+        {activePage === 'shop' && (
+          <ShopPage
+            addToCart={addToCart}
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            initialProductId={productToOpen}
+            onInitialProductHandled={setProductToOpen}
+          />
+        )}
         {activePage === 'about' && <AboutPage />}
         {activePage === 'contact' && <ContactPage />}
         {activePage === 'login' && <LoginPage />}
