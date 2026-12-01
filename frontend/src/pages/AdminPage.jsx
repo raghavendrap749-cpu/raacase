@@ -23,15 +23,15 @@ async function createImageVariants(file) {
       if (!context) throw new Error('Could not prepare the selected image.')
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
 
-      const blob = await new Promise((resolve, reject) => {
-        canvas.toBlob((result) => {
-          if (result?.type === 'image/webp') resolve(result)
-          else reject(new Error('This browser could not convert the image to WebP.'))
-        }, 'image/webp', 0.86)
+      const createBlob = (type) => new Promise((resolve) => {
+        canvas.toBlob(resolve, type, 0.86)
       })
+      const blob = await createBlob('image/webp') || await createBlob('image/jpeg')
+      if (!blob) throw new Error('Could not process this image. Try choosing a JPEG or PNG photo.')
 
       const baseName = file.name.replace(/\.[^.]+$/, '')
-      return new File([blob], `${baseName}-${maxEdge}.webp`, { type: 'image/webp' })
+      const extension = blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1]
+      return new File([blob], `${baseName}-${maxEdge}.${extension}`, { type: blob.type })
     }
 
     return {
@@ -41,6 +41,10 @@ async function createImageVariants(file) {
   } finally {
     bitmap.close()
   }
+}
+
+function revokePreviewUrls(previews) {
+  previews.forEach((preview) => URL.revokeObjectURL(preview))
 }
 
 function AdminPage() {
@@ -68,12 +72,23 @@ function AdminPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const imageInputRef = useRef(null)
   const editImageInputRef = useRef(null)
+  const imagePreviewsRef = useRef([])
+  const editImagePreviewsRef = useRef([])
 
   const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
   const availableModels = [...new Set([...phoneModelOptions, ...products.flatMap((item) => item.models || []), ...product.models, ...(editingProduct?.models || [])])]
 
   const lowStockCount = products.filter((item) => Number(item.stockQuantity ?? 0) <= 5).length
+  const totalStockUnits = products.reduce((total, item) => total + Number(item.stockQuantity ?? 0), 0)
   const inventoryValue = products.reduce((total, item) => total + Number(item.price || 0) * Number(item.stockQuantity || 0), 0)
+  const inventoryByCategory = [...products.reduce((totals, item) => {
+    const category = item.category || 'Uncategorized'
+    totals.set(category, (totals.get(category) || 0) + Number(item.stockQuantity ?? 0))
+    return totals
+  }, new Map())]
+    .map(([category, stock]) => ({ category, stock }))
+    .sort((a, b) => b.stock - a.stock || a.category.localeCompare(b.category))
+  const maxCategoryStock = Math.max(1, ...inventoryByCategory.map(({ stock }) => stock))
   const categories = [...new Set(products.map((item) => item.category).filter(Boolean))]
   const visibleProducts = products
     .filter((item) => {
@@ -105,11 +120,24 @@ function AdminPage() {
   }
 
   useEffect(() => {
-    if (token) loadProducts()
+    if (!token) return undefined
+
+    let active = true
+    fetch('/api/products')
+      .then((response) => response.ok ? response.json() : null)
+      .then((loadedProducts) => {
+        if (active && loadedProducts) setProducts(loadedProducts)
+      })
+
+    return () => {
+      active = false
+    }
   }, [token])
 
-  useEffect(() => () => imagePreviews.forEach((preview) => URL.revokeObjectURL(preview)), [imagePreviews])
-  useEffect(() => () => editImagePreviews.forEach((preview) => URL.revokeObjectURL(preview)), [editImagePreviews])
+  useEffect(() => () => {
+    revokePreviewUrls(imagePreviewsRef.current)
+    revokePreviewUrls(editImagePreviewsRef.current)
+  }, [])
 
   const login = async (event) => {
     event.preventDefault()
@@ -210,6 +238,8 @@ function AdminPage() {
 
       setProduct(emptyProduct)
       setImageFiles([])
+      revokePreviewUrls(imagePreviewsRef.current)
+      imagePreviewsRef.current = []
       setImagePreviews([])
       if (imageInputRef.current) imageInputRef.current.value = ''
       setStatus('Product added.')
@@ -224,9 +254,22 @@ function AdminPage() {
   const selectImages = (event) => {
     const selectedFiles = Array.from(event.target.files || [])
     const files = selectedFiles.slice(0, 8)
+    revokePreviewUrls(imagePreviewsRef.current)
+    const previews = files.map((file) => URL.createObjectURL(file))
+    imagePreviewsRef.current = previews
     setImageFiles(files)
-    setImagePreviews(files.map((file) => URL.createObjectURL(file)))
+    setImagePreviews(previews)
     setStatus(selectedFiles.length > 8 ? 'Choose up to 8 images.' : '')
+  }
+
+  const removeSelectedImage = (index) => {
+    const nextFiles = imageFiles.filter((_, fileIndex) => fileIndex !== index)
+    const nextPreviews = imagePreviews.filter((_, previewIndex) => previewIndex !== index)
+    if (imagePreviews[index]) URL.revokeObjectURL(imagePreviews[index])
+    imagePreviewsRef.current = nextPreviews
+    setImageFiles(nextFiles)
+    setImagePreviews(nextPreviews)
+    if (imageInputRef.current) imageInputRef.current.value = ''
   }
 
   const toggleModel = (model) => {
@@ -251,6 +294,8 @@ function AdminPage() {
   }
 
   const startEditingProduct = (item) => {
+    revokePreviewUrls(editImagePreviewsRef.current)
+    editImagePreviewsRef.current = []
     setEditingProduct({
       id: item.id,
       name: item.name || '',
@@ -304,14 +349,35 @@ function AdminPage() {
   const selectEditImages = (event) => {
     const selectedFiles = Array.from(event.target.files || [])
     const files = selectedFiles.slice(0, 8)
+    revokePreviewUrls(editImagePreviewsRef.current)
+    const previews = files.map((file) => URL.createObjectURL(file))
+    editImagePreviewsRef.current = previews
     setEditImageFiles(files)
-    setEditImagePreviews(files.map((file) => URL.createObjectURL(file)))
+    setEditImagePreviews(previews)
     setEditStatus(selectedFiles.length > 8 ? 'Choose up to 8 new images.' : '')
+  }
+
+  const removeEditImage = (index) => {
+    const nextFiles = editImageFiles.filter((_, fileIndex) => fileIndex !== index)
+    const nextPreviews = editImagePreviews.filter((_, previewIndex) => previewIndex !== index)
+    if (editImagePreviews[index]) URL.revokeObjectURL(editImagePreviews[index])
+    editImagePreviewsRef.current = nextPreviews
+    setEditImageFiles(nextFiles)
+    setEditImagePreviews(nextPreviews)
+    if (editImageInputRef.current) editImageInputRef.current.value = ''
+  }
+
+  const removeProductImageUrl = (index) => {
+    const imageUrls = editingProduct.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean)
+    imageUrls.splice(index, 1)
+    setEditingProduct((current) => ({ ...current, imageUrls: imageUrls.join('\n') }))
   }
 
   const cancelProductEdit = () => {
     setEditingProduct(null)
     setEditImageFiles([])
+    revokePreviewUrls(editImagePreviewsRef.current)
+    editImagePreviewsRef.current = []
     setEditImagePreviews([])
     setEditStatus('')
     if (editImageInputRef.current) editImageInputRef.current.value = ''
@@ -373,6 +439,8 @@ function AdminPage() {
       setEditingProduct(null)
       setStatus('Product updated.')
       setEditImageFiles([])
+      revokePreviewUrls(editImagePreviewsRef.current)
+      editImagePreviewsRef.current = []
       setEditImagePreviews([])
       if (editImageInputRef.current) editImageInputRef.current.value = ''
     } catch (error) {
@@ -454,6 +522,38 @@ function AdminPage() {
           <small>Current price × units in stock</small>
         </article>
       </div>
+      <section className="admin-inventory-chart" aria-labelledby="inventory-chart-title">
+        <div className="admin-inventory-chart-heading">
+          <div>
+            <span className="section-label">Stock overview</span>
+            <h2 id="inventory-chart-title">Units in stock by category</h2>
+          </div>
+          <span>{totalStockUnits} units total</span>
+        </div>
+        {inventoryByCategory.length ? (
+          <ul className="admin-category-chart">
+            {inventoryByCategory.map(({ category, stock }) => (
+              <li key={category}>
+                <span className="admin-category-chart-label" title={category}>{category}</span>
+                <div className="admin-category-chart-track">
+                  <span
+                    className="admin-category-chart-bar"
+                    role="meter"
+                    aria-label={`${category} stock`}
+                    aria-valuemin="0"
+                    aria-valuemax={maxCategoryStock}
+                    aria-valuenow={stock}
+                    style={{ width: `${(stock / maxCategoryStock) * 100}%` }}
+                  />
+                </div>
+                <strong>{stock}</strong>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="admin-chart-empty">Add products to see inventory stock by category.</p>
+        )}
+      </section>
       <div className="admin-grid">
         <form className="admin-form admin-product-form" onSubmit={addProduct}>
           <h2>Add product</h2>
@@ -499,7 +599,10 @@ function AdminPage() {
           {imagePreviews.length > 0 && (
             <div className="admin-image-previews" aria-label="Selected product image previews">
               {imagePreviews.map((preview, index) => (
-                <img key={`${imageFiles[index].name}-${index}`} src={preview} alt={`Selected product image ${index + 1}`} />
+                <div className="admin-image-preview" key={`${imageFiles[index].name}-${index}`}>
+                  <img src={preview} alt={`Selected product image ${index + 1}`} />
+                  <button type="button" onClick={() => removeSelectedImage(index)} aria-label={`Remove selected image ${imageFiles[index].name}`}>Remove</button>
+                </div>
               ))}
             </div>
           )}
@@ -602,16 +705,29 @@ function AdminPage() {
                         <button className="secondary-button" type="button" onClick={addProductModel} disabled={!editingProduct.newModel.trim()}>Add model</button>
                       </div>
                     </fieldset>
-                    <label>Image URLs (one per line; remove URLs to remove images)
+                    <label>Image URLs (one per line)
                       <textarea rows="3" value={editingProduct.imageUrls} onChange={(event) => setEditingProduct({ ...editingProduct, imageUrls: event.target.value })} />
                     </label>
+                    {editingProduct.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean).length > 0 && (
+                      <div className="admin-image-previews" aria-label="Current product images">
+                        {editingProduct.imageUrls.split(/\r?\n/).map((url) => url.trim()).filter(Boolean).map((url, index) => (
+                          <div className="admin-image-preview" key={`${url}-${index}`}>
+                            <img src={url} alt={`Current product image ${index + 1}`} />
+                            <button type="button" onClick={() => removeProductImageUrl(index)} aria-label={`Remove current product image ${index + 1}`}>Remove</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <label className="admin-image-upload">Add more product images
                       <input ref={editImageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={selectEditImages} />
                     </label>
                     {editImagePreviews.length > 0 && (
                       <div className="admin-image-previews" aria-label="New product image previews">
                         {editImagePreviews.map((preview, index) => (
-                          <img key={`${editImageFiles[index].name}-${index}`} src={preview} alt={`New product image ${index + 1}`} />
+                          <div className="admin-image-preview" key={`${editImageFiles[index].name}-${index}`}>
+                            <img src={preview} alt={`New product image ${index + 1}`} />
+                            <button type="button" onClick={() => removeEditImage(index)} aria-label={`Remove new image ${editImageFiles[index].name}`}>Remove</button>
+                          </div>
                         ))}
                       </div>
                     )}

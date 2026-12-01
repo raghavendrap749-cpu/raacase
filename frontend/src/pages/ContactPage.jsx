@@ -7,6 +7,8 @@ function ContactPage() {
     message: '',
   })
   const [status, setStatus] = useState('')
+  const [isSending, setIsSending] = useState(false)
+  const [hasError, setHasError] = useState(false)
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -18,6 +20,8 @@ function ContactPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    setIsSending(true)
+    setHasError(false)
     setStatus('Sending your message…')
 
     try {
@@ -28,13 +32,20 @@ function ContactPage() {
       })
 
       if (!response.ok) {
-        throw new Error('Unable to send message')
+        const result = await response.json().catch(() => null)
+        const message = Array.isArray(result?.message)
+          ? result.message.join(' ')
+          : result?.message
+        throw new Error(message || 'Unable to send message. Please try again later.')
       }
 
       setStatus('Thanks! Your message has been sent.')
       setFormData({ name: '', email: '', message: '' })
-    } catch {
-      setStatus('We could not send your message. Please try again later.')
+    } catch (error) {
+      setHasError(true)
+      setStatus(error instanceof Error ? error.message : 'We could not send your message. Please try again later.')
+    } finally {
+      setIsSending(false)
     }
   }
 
@@ -90,8 +101,10 @@ function ContactPage() {
             <label htmlFor="message">Message</label>
             <textarea id="message" name="message" rows="5" placeholder="How can we help?" value={formData.message} onChange={handleChange} required />
           </div>
-          <button className="primary-button form-button" type="submit">Send Message</button>
-          {status && <p className="contact-status">{status}</p>}
+          <button className="primary-button form-button" type="submit" disabled={isSending}>
+            {isSending ? 'Sending…' : 'Send Message'}
+          </button>
+          {status && <p className={`contact-status${hasError ? ' error' : ''}`} role="status">{status}</p>}
         </form>
       </div>
     </section>

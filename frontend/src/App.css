@@ -1,49 +1,19 @@
 /* ==========================================================================
-   Raacase — design system
-   --------------------------------------------------------------------------
-  Warm neutral surfaces with a teal and amber accent palette.
-
-   Structure
-     1.  Primitive tokens        (theme-agnostic: type, space, radius, motion)
-     2.  Theme tokens            (colour only — the ONLY place themes differ)
-     3.  Base elements
-     4.  Layout & container
-     5.  Shared primitives       (buttons, pills, labels, fields, cards)
-     6.  Header
-     7.  Cart drawer
-     8.  Home — hero
-     9.  Home — category strip & features
-     10. Shop — toolbar, grid, card
-     11. Shop — product modal
-     12. About
-     13. Contact
-     14. Footer
-     15. Responsive
-
-   Rule: components never reference `.theme-light` / `.theme-dark`. They read
-   semantic tokens, and the theme swaps the token values. That keeps one
-   source of truth per colour and removes the override cascade entirely.
-   ========================================================================== */
-
-/* ==========================================================================
    1. Primitive tokens
    ========================================================================== */
 
 :root {
-  /* Body / UI: neo-grotesque, dense and legible down to 11px. */
   --font: Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  /* Headings / brand: geometric sans echoing the logo wordmark. */
   --font-display: Poppins, 'Century Gothic', 'Segoe UI', var(--font);
 
-  /* Type scale — rem so browser zoom / user font-size still works. */
-  --fs-2xs: 0.625rem; /* 10px — eyebrow labels */
-  --fs-xs: 0.6875rem; /* 11px — meta, chips */
-  --fs-sm: 0.75rem; /* 12px */
-  --fs-base: 0.8125rem; /* 13px — UI default */
-  --fs-md: 0.9375rem; /* 15px — body copy */
-  --fs-lg: 1.0625rem; /* 17px */
-  --fs-xl: 1.125rem; /* 18px — card titles */
-  --fs-2xl: 1.375rem; /* 22px */
+  --fs-2xs: 0.625rem;
+  --fs-xs: 0.6875rem;
+  --fs-sm: 0.75rem;
+  --fs-base: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.125rem;
+  --fs-2xl: 1.375rem;
   --fs-h3: clamp(1.125rem, 1.4vw, 1.375rem);
   --fs-h2: clamp(1.5rem, 2.8vw, 2.25rem);
   --fs-h1: clamp(1.875rem, 4vw, 3.25rem);
@@ -62,7 +32,6 @@
   --track-tight: -0.035em;
   --track-label: 0.16em;
 
-  /* Space — 4px base */
   --s-1: 0.25rem;
   --s-2: 0.5rem;
   --s-3: 0.75rem;
@@ -76,7 +45,6 @@
   --s-16: 4rem;
   --s-20: 5rem;
 
-  /* Radius */
   --r-sm: 0.625rem;
   --r-md: 0.875rem;
   --r-lg: 1.25rem;
@@ -84,17 +52,14 @@
   --r-2xl: 2.25rem;
   --r-pill: 999px;
 
-  /* Layout */
-  --container: 75rem; /* 1200px of content */
+  --container: 75rem;
   --gutter: clamp(1rem, 4vw, 3rem);
 
-  /* Motion */
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --dur-1: 130ms;
   --dur-2: 220ms;
   --dur-3: 340ms;
 
-  /* How far interactive cards/buttons lift on hover. */
   --lift: -3px;
   --lift-lg: -6px;
 }
@@ -102,13 +67,6 @@
 /* ==========================================================================
    2. Theme tokens
 
-   Semantic names, so a component says what a colour is FOR, not what it is:
-     --page / --surface / --surface-2 / --surface-3   backgrounds, ascending
-     --ink / --ink-2 / --ink-3                        text, descending emphasis
-     --line / --line-strong                           borders
-     --brand / --on-brand                             primary action + header
-    --accent / --accent-solid / --on-accent          secondary accent highlight
-   Every text/background pair below clears WCAG AA (4.5:1) at body sizes.
    ========================================================================== */
 
 :root,
@@ -147,14 +105,12 @@
   --warning: #9a4d16;
   --danger: #a52e32;
 
-  /* Inverted panels (contact info card, category strip, footer) */
   --inverse-surface: #123e40;
   --inverse-surface-2: rgba(255, 255, 255, 0.09);
   --inverse-ink: #ffffff;
   --inverse-ink-2: #d3e4df;
   --inverse-line: rgba(255, 255, 255, 0.2);
 
-  /* Hero / about decorative blob */
   --blob-from: #b8d5cf;
   --blob-to: #faeddf;
   --blob-ring: rgba(21, 94, 99, 0.24);
@@ -248,8 +204,6 @@
   width: 100%;
 }
 
-/* One focus style for the whole app. :focus-visible keeps it off mouse
-   clicks but always present for keyboard users. */
 .store-app :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -259,9 +213,6 @@
 /* ==========================================================================
    4. Layout & container
 
-   Top-level blocks share one container. `width: min(container, 100% - 2*gutter)`
-   gives a centred column with gutters in a single declaration and works for
-   blocks that have their own background (.category-strip) as well as plain ones.
    ========================================================================== */
 
 .hero-section,
@@ -272,7 +223,6 @@
   margin-inline: auto;
 }
 
-/* Full-bleed bars: pad so their content lines up with the container above. */
 .site-header,
 .site-footer {
   padding-inline: max(var(--gutter), (100% - var(--container)) / 2);
@@ -322,8 +272,6 @@
 
 /* --- Headings ------------------------------------------------------------ */
 
-/* Display type: the geometric face, capped at 700 because that is the
-   heaviest weight loaded in index.html (anything more would synthesise). */
 .brand-text,
 .hero-copy h1,
 .section-heading h1,
@@ -569,7 +517,6 @@
   backdrop-filter: blur(14px) saturate(1.4);
 }
 
-/* Fallback for browsers without color-mix() support. */
 @supports not (background: color-mix(in srgb, red 50%, blue)) {
   .site-header {
     background: var(--page);
@@ -589,10 +536,6 @@
   color: var(--ink);
 }
 
-/* The logo is a single flat shape, so it is painted as a mask filled with
-   currentColor rather than an <img>. It then inherits the right colour in the
-   light header, the dark header and the always-dark footer — one asset, no
-   theme rules, no inversion filter. */
 .brand-mark {
   flex: 0 0 auto;
   width: 2.25rem;
@@ -611,8 +554,6 @@
   font-size: var(--fs-2xl);
   letter-spacing: -0.01em;
   color: var(--ink);
-  /* The wordmark is set lowercase in the logo — keep it that way even if the
-     JSX ever passes a capitalised string. */
   text-transform: lowercase;
 }
 
@@ -1178,7 +1119,6 @@
 .hero-image-wrap {
   display: grid;
   place-items: center;
-  /* Decorative only — no information lives here. */
   pointer-events: none;
 }
 
@@ -1188,13 +1128,9 @@
   place-items: center;
   width: min(28.75rem, 100%);
   aspect-ratio: 1 / 1.1;
-  /* Create a local stacking context so ::before can sit behind the phone
-     without escaping to the page background. */
   isolation: isolate;
 }
 
-/* The blob lives on ::before so .hero-card itself does not clip the floating
-   cards and tags that deliberately hang over its edge. */
 .hero-card::before {
   content: '';
   position: absolute;
@@ -1670,7 +1606,6 @@
   font-weight: var(--fw-bold);
   appearance: none;
   cursor: pointer;
-  /* Chevron drawn from two gradients — no image request. */
   background-image: linear-gradient(45deg, transparent 50%, var(--select-arrow) 50%),
     linear-gradient(135deg, var(--select-arrow) 50%, transparent 50%);
   background-position: calc(100% - 1.125rem) calc(50% + 1px),
@@ -1804,7 +1739,6 @@
 /* --- Product grid ------------------------------------------------------- */
 
 .product-grid {
-  /* auto-fill handles 4 → 3 → 2 → 1 columns without breakpoints. */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   gap: var(--s-5);
@@ -1837,7 +1771,7 @@
   padding: var(--s-4);
   border-bottom: 1px solid var(--line);
   overflow: hidden;
-  /* Default swatch; per-category variants below. */
+
   background: radial-gradient(
       110% 90% at 50% 0%,
       color-mix(in srgb, var(--blob-to) 55%, transparent),
@@ -1955,8 +1889,6 @@
   letter-spacing: 0.04em;
 }
 
-/* Per-category swatch tints. Kept to the image area only, so text contrast
-   is never affected. */
 .product-card[data-category='Silicone'] .product-image {
   background: linear-gradient(160deg, #eeeeee 0%, #bdbdbd 100%);
 }
@@ -2072,8 +2004,6 @@
   justify-content: space-between;
   gap: var(--s-3);
   flex-wrap: wrap;
-  /* Pin the footer to the bottom so cards of differing copy length still
-     align their prices and buttons across the row. */
   margin-top: auto;
   padding-top: var(--s-5);
 }
@@ -2496,7 +2426,6 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  /* Leave room for the absolutely positioned close button. */
   padding-right: var(--s-10);
 }
 
@@ -2651,6 +2580,87 @@
   font-size: var(--fs-sm);
 }
 
+.admin-inventory-chart {
+  width: min(var(--container), calc(100% - (var(--gutter) * 2)));
+  margin: 0 auto var(--s-6);
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+
+.admin-inventory-chart-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+}
+
+.admin-inventory-chart-heading h2 {
+  margin: var(--s-1) 0 0;
+  color: var(--ink);
+  font-size: var(--fs-h3);
+}
+
+.admin-inventory-chart-heading > span {
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.admin-category-chart {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-category-chart li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 0.8fr) minmax(4rem, 2fr) 3rem;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.admin-category-chart-label {
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-category-chart-track {
+  height: 0.8rem;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+
+.admin-category-chart-bar {
+  display: block;
+  height: 100%;
+  min-width: 0.25rem;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--brand), var(--accent));
+  transition: width var(--dur-3) var(--ease);
+}
+
+.admin-category-chart strong {
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.admin-chart-empty {
+  margin: 0;
+  color: var(--ink-2);
+}
+
 .admin-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(20rem, 1fr);
@@ -2675,8 +2685,10 @@
 .admin-form label { display: grid; gap: var(--s-2); color: var(--ink-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .admin-form input, .admin-form textarea { width: 100%; padding: var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--page); color: var(--ink); font: inherit; }
 .admin-form input[type='file'] { padding: var(--s-2); font-size: var(--fs-sm); }
-.admin-image-previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: var(--s-3); }
-.admin-image-previews img { width: 100%; height: 5rem; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); object-fit: contain; }
+.admin-image-previews { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: var(--s-3); }
+.admin-image-preview { display: grid; gap: var(--s-2); min-width: 0; }
+.admin-image-preview img { width: 100%; height: 5rem; padding: var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); object-fit: contain; }
+.admin-image-preview button { padding: var(--s-1) var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 .admin-models-fieldset { display: grid; gap: var(--s-3); min-width: 0; margin: 0; padding: 0; border: 0; }
 .admin-models-fieldset legend { margin-bottom: var(--s-1); color: var(--ink-2); font-size: var(--fs-sm); font-weight: var(--fw-semibold); }
 .admin-model-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s-1) var(--s-3); max-height: 11rem; overflow-y: auto; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
@@ -2707,7 +2719,12 @@
 .admin-model-editor-actions { display: flex; gap: var(--s-2); }
 
 @media (max-width: 760px) {
-  .admin-summary { grid-template-columns: 1fr; }
+  .admin-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-summary-card { gap: var(--s-1); padding: var(--s-4); }
+  .admin-summary-card:last-child { grid-column: 1 / -1; }
+  .admin-inventory-chart { padding: var(--s-4); }
+  .admin-inventory-chart-heading { align-items: flex-start; flex-direction: column; gap: var(--s-2); }
+  .admin-category-chart li { grid-template-columns: minmax(5rem, 0.8fr) minmax(3rem, 2fr) 2rem; gap: var(--s-2); }
   .admin-inventory-filters { grid-template-columns: 1fr; }
   .admin-grid { grid-template-columns: 1fr; }
   .admin-two-column { grid-template-columns: 1fr; }
@@ -2738,7 +2755,6 @@
   margin-top: var(--s-6);
 }
 
-/* .modal-add also carries .primary-button; the row owns the spacing. */
 .modal-add,
 .modal-whatsapp {
   margin-top: 0;
@@ -2952,6 +2968,17 @@
   margin-top: var(--s-2);
 }
 
+.contact-status {
+  margin-top: var(--s-3);
+  color: var(--success);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.contact-status.error {
+  color: var(--danger);
+}
+
 /* ==========================================================================
    14. Footer
    ========================================================================== */
@@ -2972,7 +2999,6 @@
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  /* Sets currentColor for the masked mark as well as the wordmark. */
   color: var(--inverse-ink);
 }
 
@@ -3156,6 +3182,7 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
     column-gap: var(--s-2);
     row-gap: var(--s-3);
+    padding: calc(var(--s-4) + env(safe-area-inset-top)) max(var(--s-4), env(safe-area-inset-right)) var(--s-4) max(var(--s-4), env(safe-area-inset-left));
   }
 
   .brand-wrap {
@@ -3191,21 +3218,41 @@
   .main-nav {
     grid-column: 1 / -1;
     grid-row: 3;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
     width: 100%;
-    gap: 0;
+    gap: var(--s-1);
   }
 
   .main-nav button {
-    min-width: 0;
+    flex: 0 0 auto;
     min-height: 2.75rem;
-    padding-inline: var(--s-1);
+    padding-inline: var(--s-4);
     white-space: nowrap;
+    touch-action: manipulation;
+  }
+
+  .theme-toggle,
+  .cart-button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    touch-action: manipulation;
+  }
+
+  .header-search-input,
+  .shop-search-input-wrap input,
+  .sort-select,
+  .admin-form input,
+  .admin-form textarea,
+  .admin-inventory-filters input,
+  .admin-inventory-filters select,
+  .form-row input,
+  .form-row textarea {
+    font-size: 1rem;
   }
 
   .theme-label {
-    /* Icon alone is enough at this width. */
     display: none;
   }
 
@@ -3278,7 +3325,8 @@
 
 @media (max-width: 480px) {
   .site-header {
-    padding-inline: var(--s-3);
+    padding-right: max(var(--s-3), env(safe-area-inset-right));
+    padding-left: max(var(--s-3), env(safe-area-inset-left));
   }
 
   .header-search {
@@ -3290,8 +3338,54 @@
     gap: var(--s-3);
   }
 
+  .product-image {
+    height: 9rem;
+    padding: var(--s-2);
+  }
+
+  .product-details {
+    padding: var(--s-3);
+  }
+
+  .product-details h3 {
+    font-size: var(--fs-md);
+  }
+
+  .admin-summary {
+    gap: var(--s-2);
+  }
+
+  .admin-summary-card {
+    gap: var(--s-1);
+    padding: var(--s-2);
+  }
+
+  .admin-summary-card > span,
+  .admin-summary-card small {
+    font-size: var(--fs-xs);
+  }
+
+  .admin-summary-card strong {
+    font-size: 1.25rem;
+    line-height: var(--lh-snug);
+  }
+
+  .admin-inventory-chart,
+  .admin-form,
+  .admin-inventory {
+    padding: var(--s-4);
+  }
+
+  .admin-inventory-chart-heading {
+    margin-bottom: var(--s-3);
+  }
+
+  .admin-category-chart {
+    gap: var(--s-2);
+  }
+
   .main-nav button {
-    padding-inline: var(--s-1);
+    padding-inline: var(--s-2);
     font-size: var(--fs-sm);
   }
 
@@ -3328,15 +3422,21 @@
   .product-footer {
     align-items: stretch;
     flex-direction: column;
+    gap: var(--s-2);
+    padding-top: var(--s-3);
   }
 
   .product-actions {
+    width: 100%;
     justify-content: stretch;
   }
 
   .add-button,
   .whatsapp-button {
     flex: 1;
+    min-height: 2.75rem;
+    padding-inline: var(--s-2);
+    touch-action: manipulation;
   }
 
   .modal-actions .primary-button,
@@ -3345,7 +3445,9 @@
   }
 
   .cart-drawer {
-    padding: var(--s-5) var(--s-4);
+    width: min(24rem, 90vw);
+    gap: var(--s-3);
+    padding: var(--s-4) var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));
   }
 
   .cart-drawer-head h2 {

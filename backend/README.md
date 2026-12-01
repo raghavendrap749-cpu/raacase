@@ -57,6 +57,10 @@ npm run start:dev
 
 The API listens on `http://localhost:4000`.
 
+Admin product image uploads accept JPEG, PNG, WebP, and AVIF files. The backend
+normalizes uploads into small and large WebP variants so image processing does
+not depend on the mobile browser supporting WebP canvas export.
+
 ## Endpoints
 
 | Method | Path | Purpose |
@@ -83,6 +87,12 @@ Admin sign-in requires the configured username and password followed by a
 one-time code. In non-production environments, `ADMIN_LOGIN_DUMMY_OTP` is used
 (defaults to `123456`); production ignores this setting and sends a random
 five-minute code to `ADMIN_EMAIL`, requiring `SMTP_USER` and `SMTP_PASS`.
+With database mode enabled, the server provisions one admin account from
+`ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_EMAIL` on its first start and
+stores the password as a scrypt hash in `admin_accounts`. Existing deployments
+must apply `database/migrations/001-create-admin-accounts.sql` before starting
+the updated backend. Subsequent changes to the bootstrap environment values do
+not overwrite the stored account.
 Codes expire after five minutes, allow five attempts, and can be requested once
 per minute. Admin sessions expire after 12 hours and are held in memory.
 
@@ -95,3 +105,10 @@ the account, but phone/password sign-in stays disabled until SMS verification
 is configured. Registration sends an email verification code before saving the
 password. Passwords are stored as scrypt hashes, and repeated failed sign-in
 attempts are temporarily rate-limited.
+
+The contact form also sends email using `SMTP_USER` and `SMTP_PASS`. Set these
+to a Gmail account and its Google App Password (not the normal account
+password). Set `CONTACT_RECIPIENT` to the inbox that should receive contact
+messages; it defaults to `SMTP_USER`. For Docker Compose, configure these in
+the root `.env`; for a directly run backend, configure them in `backend/.env`.
+Restart the backend after changing the settings.

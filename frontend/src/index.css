@@ -1,9 +1,3 @@
-/* ==========================================================================
-   index.css — document base and reset only.
-   All design tokens and component styles live in App.css, scoped to the
-   theme class on .store-app.
-   ========================================================================== */
-
 *,
 *::before,
 *::after {
@@ -11,30 +5,26 @@
 }
 
 html {
-  /* Keep the root at the browser default so the rem type scale in App.css
-     respects the user's own font-size setting. */
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
-/* The theme class lives on .store-app, but the scroll/overscroll area belongs
-   to the document. Mirror the page colour up to <html> so rubber-band
-   scrolling and the scrollbar gutter match the active theme. */
 html {
-  background: #101010;
+  background: #101b1a;
 }
 
 html:has(.theme-light) {
-  background: #f7f7f7;
+  background: #f7f6f2;
 }
 
 html:has(.theme-dark) {
-  background: #101010;
+  background: #101b1a;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  background: inherit;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -47,7 +37,6 @@ body {
   min-height: 100svh;
 }
 
-/* Let headings inherit from the design system rather than the UA sheet. */
 h1,
 h2,
 h3,
@@ -61,7 +50,6 @@ p {
   margin: 0;
 }
 
-/* Form controls do not inherit typography by default. */
 button,
 input,
 select,
@@ -85,7 +73,6 @@ svg {
   max-width: 100%;
 }
 
-/* Respect the OS "reduce motion" setting across every animated rule. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 5173,
+    allowedHosts: ['baffle-tarnish-pectin.ngrok-free.dev'],
     proxy: {
       '/api': 'http://localhost:4000',
     },

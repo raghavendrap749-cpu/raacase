@@ -536,7 +536,13 @@ function ProductShareSheet({ product, onClose }) {
   )
 }
 
-function ShopPage({ addToCart, searchTerm = '', setSearchTerm = () => {} }) {
+function ShopPage({
+  addToCart,
+  searchTerm = '',
+  setSearchTerm = () => {},
+  initialProductId = null,
+  onInitialProductHandled = () => {},
+}) {
   const [products, setProducts] = useState([])
   const [sortBy, setSortBy] = useState('featured')
   const sharedProductId = new URLSearchParams(window.location.search).get('product')
@@ -563,18 +569,23 @@ function ShopPage({ addToCart, searchTerm = '', setSearchTerm = () => {} }) {
         const backendProducts = await response.json()
         if (Array.isArray(backendProducts)) {
           setProducts(backendProducts)
-          const sharedProduct = backendProducts.find((product) => String(product.id) === sharedProductId)
-          setSelectedProduct(sharedProduct || null)
+          const productId = initialProductId || sharedProductId
+          if (productId) {
+            const productToOpen = backendProducts.find((product) => String(product.id) === productId)
+            setSelectedProduct(productToOpen || null)
+          }
         }
+        if (initialProductId) onInitialProductHandled(null)
       } catch (error) {
         console.error('Unable to load shop products.', error)
         setProducts([])
         setSelectedProduct(null)
+        if (initialProductId) onInitialProductHandled(null)
       }
     }
 
     loadProducts()
-  }, [sharedProductId])
+  }, [initialProductId, onInitialProductHandled, sharedProductId])
 
   const openProductDetails = (product, chosenModels = []) => {
     setSelectedProduct(product)

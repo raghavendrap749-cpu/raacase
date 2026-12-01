@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm'
 import { Product } from './products/product.entity'
 import { ContactMessage } from './contact/contact-message.entity'
 import { Customer } from './customers/customer.entity'
+import { AdminAccount } from './auth/admin-account.entity'
 import { ProductModule } from './products/product.module'
 import { ContactModule } from './contact/contact.module'
 import { CustomerModule } from './customers/customer.module'
@@ -32,7 +33,7 @@ class HealthController {
         username: configService.get<string>('DB_USERNAME', 'project_raa_migrator'),
         password: configService.getOrThrow<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_NAME', 'project_raa'),
-        entities: [Product, ContactMessage, Customer],
+        entities: [Product, ContactMessage, Customer, AdminAccount],
         synchronize: process.env.NODE_ENV !== 'production',
         logging: false,
       }),

@@ -18,6 +18,14 @@ export class ContactService {
   ) {}
 
   async sendMessage(contact: SendContactMessageDto) {
+    const user = this.configService.get<string>('SMTP_USER')
+    const pass = this.configService.get<string>('SMTP_PASS')
+    const recipient = this.configService.get<string>('CONTACT_RECIPIENT') || user
+
+    if (!user || !pass || !recipient) {
+      throw new ServiceUnavailableException('Email delivery is not configured.')
+    }
+
     if (this.contactMessageRepository && this.customerRepository) {
       const email = contact.email.trim().toLowerCase()
       await this.customerRepository.upsert(
@@ -36,14 +44,6 @@ export class ContactService {
       await this.contactMessageRepository.save(message)
     } else if (process.env.USE_IN_MEMORY_DATA !== 'true') {
       throw new ServiceUnavailableException('Contact message storage is not configured.')
-    }
-
-    const user = this.configService.get<string>('SMTP_USER')
-    const pass = this.configService.get<string>('SMTP_PASS')
-    const recipient = this.configService.get<string>('CONTACT_RECIPIENT') || user
-
-    if (!user || !pass || !recipient) {
-      throw new ServiceUnavailableException('Email delivery is not configured.')
     }
 
     await this.sendEmail(contact, user, pass, recipient)

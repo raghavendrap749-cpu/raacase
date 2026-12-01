@@ -57,8 +57,8 @@ export class AuthController {
   }
 
   @Post('admin/password-change/verify')
-  verifyPasswordChange(@Headers('authorization') authorization: string | undefined, @Body() data: VerifyPasswordChangeDto) {
-    this.adminAuthService.confirmPasswordChange(authorization, data.code, data.newPassword)
+  async verifyPasswordChange(@Headers('authorization') authorization: string | undefined, @Body() data: VerifyPasswordChangeDto) {
+    await this.adminAuthService.confirmPasswordChange(authorization, data.code, data.newPassword)
     return { changed: true }
   }
 }
